@@ -17,7 +17,24 @@ rm -f "$CONFIG/palettes/Pinkscale.json" "$CONFIG/hypr-binds.lua"
 
 rm -f "$HOME/.local/bin/noctalia-start" \
       "$HOME/.local/bin/noctalia-stop" \
-      "$HOME/.local/bin/noctalia-dispatch"
+      "$HOME/.local/bin/noctalia-dispatch" \
+      "$HOME/.local/bin/setup-dashboard" \
+      "$HOME/.local/bin/noctalia-dashboard-sync"
+
+# Restore the dashboard files touched by setup-dashboard.
+restore_pinkscale() {
+    local file="$1"
+    local newest
+    newest="$(ls -1t "$file".bak-pinkscale-* "$file".bak-noctalia-* 2>/dev/null | head -1 || true)"
+    if [ -n "$newest" ]; then
+        cp -a "$file" "$file.removed-$STAMP"
+        cp -a "$newest" "$file"
+        echo "Restored $file from $(basename "$newest")"
+    fi
+}
+
+restore_pinkscale "$HOME/.local/bin/dash-start"
+restore_pinkscale "$HOME/.config/caelestia/hypr-user.lua"
 
 # Undo the autostart/keybind patch, otherwise the next login would start a
 # Noctalia that no longer has a config.

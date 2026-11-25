@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Show the Noctalia desktop widgets on workspace 1 and hide them everywhere else.
+# Safe to call at login, after a workspace switch, or after restarting Noctalia.
+set -u
+
+BIN="${NOCTALIA_BIN:-$HOME/.local/bin/noctalia}"
+
+# Wait for Noctalia's IPC socket. Hide first so a restored non-1 workspace
+# never flashes the dashboard; show again only if workspace 1 is active.
+for _ in $(seq 1 40); do
+    if "$BIN" msg desktop-widgets-hide >/dev/null 2>&1; then
+        break
+    fi
+    sleep 0.5
+done
+
+if ! command -v hyprctl >/dev/null 2>&1; then
+    exit 0
+fi
+
+ws="$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id' 2>/dev/null)"
+if [ "$ws" = "1" ]; then
+    "$BIN" msg desktop-widgets-show >/dev/null 2>&1
+fi

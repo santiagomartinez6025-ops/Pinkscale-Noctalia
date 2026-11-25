@@ -164,7 +164,7 @@ enabled = false
 enabled = false
 
 [calendar]
-enabled = false
+enabled = true
 
 [location]
 auto_locate = false
@@ -249,7 +249,135 @@ show_tooltip = true
 enabled = false
 
 [desktop_widgets]
-enabled = false
+enabled        = true
+schema_version = 2
+widget_order   = [
+    "clock_main",
+    "date_main",
+    "calendar_main",
+    "media_main",
+    "sysmon_main",
+    "viz_main",
+]
+
+[desktop_widgets.grid]
+visible        = false
+cell_size      = 16
+major_interval = 4
+
+# ── Dashboard: workspace 1 ────────────────────────────────────────────────────
+# 1920x1080, 30 px top bar. Left column: clock + date + calendar.
+# Right column: media + system monitor. Bottom: audio visualizer.
+
+[desktop_widgets.widget.clock_main]
+type       = "clock"
+output     = "eDP-1"
+cx         = 540.0
+cy         = 230.0
+box_width  = 620.0
+box_height = 260.0
+rotation   = 0.0
+
+[desktop_widgets.widget.clock_main.settings]
+clock_style = "digital"
+format      = "{:%H:%M}"
+center_text = true
+color       = "primary"
+shadow      = true
+background  = false
+
+[desktop_widgets.widget.date_main]
+type       = "clock"
+output     = "eDP-1"
+cx         = 540.0
+cy         = 395.0
+box_width  = 620.0
+box_height = 60.0
+rotation   = 0.0
+
+[desktop_widgets.widget.date_main.settings]
+clock_style = "digital"
+format      = "{:%A · %d %B}"
+center_text = true
+color       = "on_surface_variant"
+shadow      = true
+background  = false
+
+[desktop_widgets.widget.calendar_main]
+type       = "calendar"
+output     = "eDP-1"
+cx         = 540.0
+cy         = 700.0
+box_width  = 620.0
+box_height = 460.0
+rotation   = 0.0
+
+[desktop_widgets.widget.calendar_main.settings]
+show_events       = false
+show_week_numbers = false
+background        = true
+background_color  = "surface"
+background_opacity = 0.55
+background_radius = 0.0
+background_padding = 18.0
+
+[desktop_widgets.widget.media_main]
+type       = "media_player"
+output     = "eDP-1"
+cx         = 1400.0
+cy         = 560.0
+box_width  = 440.0
+box_height = 240.0
+rotation   = 0.0
+
+[desktop_widgets.widget.media_main.settings]
+layout             = "horizontal"
+hide_when_no_media = true
+background         = true
+background_color   = "surface"
+background_opacity = 0.55
+background_radius  = 0.0
+background_padding = 16.0
+
+[desktop_widgets.widget.sysmon_main]
+type       = "sysmon"
+output     = "eDP-1"
+cx         = 1400.0
+cy         = 240.0
+box_width  = 440.0
+box_height = 260.0
+rotation   = 0.0
+
+[desktop_widgets.widget.sysmon_main.settings]
+display            = "graph"
+stat               = "cpu_usage"
+stat2              = "cpu_temp"
+color              = "primary"
+color2             = "secondary"
+show_label         = true
+background         = true
+background_color   = "surface"
+background_opacity = 0.55
+background_radius  = 0.0
+background_padding = 16.0
+
+[desktop_widgets.widget.viz_main]
+type       = "audio_visualizer"
+output     = "eDP-1"
+cx         = 960.0
+cy         = 1010.0
+box_width  = 1500.0
+box_height = 60.0
+rotation   = 0.0
+
+[desktop_widgets.widget.viz_main.settings]
+bands          = 48
+mirrored       = true
+centered       = true
+show_when_idle = false
+background     = false
+color_1        = "primary"
+color_2        = "secondary"
 
 # ── Control center ────────────────────────────────────────────────────────────
 

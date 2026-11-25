@@ -40,6 +40,32 @@ install -m 755 "$REPO/bin/noctalia-start" "$HOME/.local/bin/noctalia-start"
 install -m 755 "$REPO/bin/noctalia-stop" "$HOME/.local/bin/noctalia-stop"
 install -m 755 "$REPO/bin/noctalia-dispatch" "$HOME/.local/bin/noctalia-dispatch"
 install -m 755 "$REPO/bin/retire-caelestia" "$HOME/.local/bin/retire-caelestia"
+install -m 755 "$REPO/bin/setup-dashboard" "$HOME/.local/bin/setup-dashboard"
+install -m 755 "$REPO/bin/noctalia-dashboard-sync" "$HOME/.local/bin/noctalia-dashboard-sync"
+
+# Workspace 1 dashboard: drop the old kitty dashboards, show the Noctalia
+# desktop widgets only on workspace 1, and clear a stale state override.
+if [ -f "$HOME/.local/bin/dash-start" ] || [ -f "$HOME/.config/caelestia/hypr-user.lua" ]; then
+    python3 "$REPO/bin/setup-dashboard" || true
+fi
+
+# SDDM greeter. The theme bundles its icon font, so icons work even though
+# Material Symbols is not installed system-wide.
+THEME=/usr/share/sddm/themes/pink
+if [ -d "$THEME" ] && [ -w "$THEME" ]; then
+    cp -a "$REPO/sddm/pink/." "$THEME/"
+    echo "updated SDDM theme at $THEME"
+elif [ -d /usr/share/sddm/themes ] && [ -w /usr/share/sddm/themes ]; then
+    mkdir -p "$THEME"
+    cp -a "$REPO/sddm/pink/." "$THEME/"
+    echo "installed SDDM theme at $THEME"
+else
+    echo
+    echo "SDDM theme needs root. Install it with:"
+    echo "    sudo mkdir -p $THEME"
+    echo "    sudo cp -a $REPO/sddm/pink/. $THEME/"
+    echo "    printf '[Theme]\\nCurrent=pink\\n' | sudo tee /etc/sddm.conf.d/99-pink-theme.conf"
+fi
 
 # Make Noctalia the login shell and repoint the shell keybinds. Caelestia's
 # files are backed up next to themselves as *.bak-noctalia-<timestamp>.

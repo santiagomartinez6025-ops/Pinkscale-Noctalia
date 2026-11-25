@@ -30,6 +30,12 @@ off the Caelestia shell.
   pills.
 - **Layout:** unchanged. Workspaces 1–4 and the `special:communication` /
   `special:music` rules still come from Caelestia's `hypr-user.lua`.
+- **Workspace 1:** a Noctalia desktop-widget dashboard (clock, date, calendar,
+  system monitor, media player and audio visualizer) instead of the old kitty
+  `fastfetch` / `btop` / `cava` grid. The widgets are hidden on every other
+  workspace.
+- **Login screen:** the `pink` SDDM theme, with its icon font bundled so the
+  power and password icons render correctly.
 - **Shell:** Noctalia starts at login. Caelestia is not started, and its
   shell-dependent keybinds are repointed to `noctalia msg`.
 
@@ -75,6 +81,9 @@ helper scripts, then runs `bin/retire-caelestia`:
 | `config/noctalia/hypr-binds.lua` | `~/.config/noctalia/hypr-binds.lua` |
 | `bin/noctalia-{start,stop,dispatch}` | `~/.local/bin/` |
 | `bin/retire-caelestia` | `~/.local/bin/` |
+| `bin/setup-dashboard` | `~/.local/bin/` |
+| `bin/noctalia-dashboard-sync` | `~/.local/bin/` |
+| `sddm/pink/` | `/usr/share/sddm/themes/pink/` (when writable) |
 | `wallpapers/pink-sunset.png` | `~/Pictures/wallpapers/` (only if missing) |
 
 ## Retiring Caelestia
@@ -103,6 +112,64 @@ noctalia-stop    # emergency rollback: stop Noctalia, start Caelestia
 
 At login, Hyprland now starts Noctalia directly. `noctalia-stop` is the manual
 escape hatch, not part of the normal flow.
+
+## Workspace 1 dashboard
+
+Workspace 1 is a desktop dashboard built from Noctalia widgets, not terminal
+windows:
+
+| Widget | Position | Type |
+| --- | --- | --- |
+| Clock | top left, large | `clock`, digital, `{:%H:%M}` |
+| Date | under the clock | `clock`, `{:%A · %d %B}` |
+| Calendar | bottom left | `calendar` |
+| System monitor | top right | `sysmon`, CPU usage + CPU temperature graph |
+| Media player | below the system monitor | `media_player`, hidden when nothing is playing |
+| Audio visualizer | bottom centre | `audio_visualizer`, idle when silent |
+
+The layout lives in `[desktop_widgets]` in
+`config/noctalia/config.toml`. Cards use the palette surface at 55 % opacity,
+hard corners and 18 px padding, matching the rest of the rice.
+
+Desktop widgets are layer surfaces, so Hyprland would draw them on every
+workspace. `bin/setup-dashboard` appends a `workspace.active` hook to
+`~/.config/caelestia/hypr-user.lua` that runs
+`noctalia msg desktop-widgets-show` on workspace 1 and
+`desktop-widgets-hide` everywhere else. At login the restored workspace exists
+before Noctalia does, so the hook also runs
+`bin/noctalia-dashboard-sync`, which waits for Noctalia's IPC and applies the
+right state.
+
+The same script stops `~/.local/bin/dash-start` from launching the old
+`dash-fetch` / `dash-btop` / `dash-cava` kitty windows. Zen and VSCodium are
+still started, because they belong to workspaces 2 and 3.
+
+Noctalia writes the merged widget layout back to
+`~/.local/state/noctalia/settings.toml`. After editing `config.toml`, delete the
+`[desktop_widgets]` block from `settings.toml` and restart Noctalia (or run
+`bin/setup-dashboard`), otherwise the saved state wins.
+
+## Login screen (SDDM)
+
+The repo ships the `pink` SDDM theme in `sddm/pink/`. It is self-contained: the
+Material Symbols Rounded icon font is loaded from `assets/` with a `FontLoader`,
+so the password and power icons render even though the font is not installed
+system-wide.
+
+`install.sh` copies it to `/usr/share/sddm/themes/pink` when the current user
+owns that directory. Otherwise:
+
+```bash
+sudo mkdir -p /usr/share/sddm/themes/pink
+sudo cp -a sddm/pink/. /usr/share/sddm/themes/pink/
+printf '[Theme]\nCurrent=pink\n' | sudo tee /etc/sddm.conf.d/99-pink-theme.conf
+```
+
+Preview it without logging out:
+
+```bash
+QML_XHR_ALLOW_FILE_READ=1 sddm-greeter-qt6 --test-mode --theme ./sddm/pink
+```
 
 ## Keybinds
 
@@ -176,8 +243,9 @@ restart Noctalia.
 
 ## Undo
 
-`uninstall.sh` restores the newest `*.bak-noctalia-*` copies of `execs.lua` and
-`keybinds.lua`, then removes the Noctalia config and helper scripts:
+`uninstall.sh` restores the newest `*.bak-noctalia-*` / `*.bak-pinkscale-*`
+copies of `execs.lua`, `keybinds.lua`, `hypr-user.lua` and `dash-start`, then
+removes the Noctalia config and helper scripts:
 
 ```bash
 cd ~/Pinkscale-Noctalia
@@ -201,6 +269,7 @@ Full removal:
 ```bash
 sudo pacman -Rns noctalia
 rm -rf ~/.local/opt/noctalia ~/.local/bin/noctalia
+sudo rm -rf /usr/share/sddm/themes/pink
 ```
 
 ## Notes

@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=Pinkscale
+QtVersion=6
+Description=Pinkscale login theme
+Type=sddm-theme
+Version=2.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=pink
+Theme-API=2.0

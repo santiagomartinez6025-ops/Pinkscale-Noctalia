@@ -16,3 +16,7 @@ cache/
 
 # Per-user bundle
 opt/
+
+# Python
+__pycache__/
+*.pyc

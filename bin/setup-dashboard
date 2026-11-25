@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Make workspace 1 a Noctalia desktop-widget dashboard.
+
+Three idempotent changes, each with a timestamped backup:
+
+1. ~/.local/bin/dash-start no longer spawns the three kitty dashboards.
+   It still launches Zen and VSCodium, which live on workspaces 2 and 3.
+2. ~/.config/caelestia/hypr-user.lua hides the Noctalia desktop widgets when
+   another workspace is focused (layer surfaces are global in Hyprland).
+3. ~/.local/state/noctalia/settings.toml drops its desktop_widgets override so
+   the declarative layout in ~/.config/noctalia/config.toml wins.
+
+Run it after install and after editing the dashboard layout, then restart
+Noctalia: pkill -x noctalia; noctalia --daemon
+"""
+import re
+import shutil
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+DASH = HOME / ".local/bin/dash-start"
+HYPR_USER = HOME / ".config/caelestia/hypr-user.lua"
+STATE = HOME / ".local/state/noctalia/settings.toml"
+STAMP = time.strftime("%Y%m%d-%H%M%S")
+MARKER = "Noctalia desktop widgets = workspace 1 dashboard"
+
+HOOK = f"""
+-- ============================================================
+-- {MARKER}
+-- Desktop widgets are layer surfaces, which Hyprland draws on every workspace.
+-- Hide them elsewhere so the other workspaces stay clean.
+-- ============================================================
+local noctalia_bin = os.getenv("HOME") .. "/.local/bin/noctalia"
+
+hl.on("workspace.active", function(ws)
+    local id = ws and ws.id or (hl.get_active_workspace() and hl.get_active_workspace().id)
+    if id == 1 then
+        hl.exec_cmd(noctalia_bin .. " msg desktop-widgets-show")
+    else
+        hl.exec_cmd(noctalia_bin .. " msg desktop-widgets-hide")
+    end
+end)
+
+-- At login the workspace is restored before Noctalia exists, so the event above
+-- cannot hide the widgets yet. Sync once Noctalia's IPC is reachable.
+hl.on("hyprland.start", function()
+    hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/noctalia-dashboard-sync")
+end)
+"""
+
+
+def backup(path: Path) -> None:
+    shutil.copy2(path, path.with_name(path.name + f".bak-pinkscale-{STAMP}"))
+
+
+def patch_dash_start() -> bool:
+    if not DASH.exists():
+        print(f"skip (missing): {DASH}")
+        return False
+    text = DASH.read_text()
+    if "launch dash-" not in text:
+        print(f"already clean: {DASH}")
+        return False
+    backup(DASH)
+    kept = [line for line in text.splitlines() if not line.lstrip().startswith("launch dash-")]
+    kept.append("# Workspace 1 is now a Noctalia desktop-widget dashboard, so the old")
+    kept.append("# kitty dashboards (dash-fetch / dash-btop / dash-cava) are no longer started.")
+    DASH.write_text("\n".join(kept) + "\n")
+    print(f"patched: {DASH}")
+    return True
+
+
+def patch_hypr_user() -> bool:
+    if not HYPR_USER.exists():
+        print(f"skip (missing): {HYPR_USER}")
+        return False
+    text = HYPR_USER.read_text()
+    if MARKER in text:
+        print(f"already patched: {HYPR_USER}")
+        return False
+    backup(HYPR_USER)
+    HYPR_USER.write_text(text.rstrip() + "\n" + HOOK)
+    print(f"patched: {HYPR_USER}")
+    return True
+
+
+def clear_state_layout() -> bool:
+    if not STATE.exists():
+        print(f"skip (missing): {STATE}")
+        return False
+    lines = STATE.read_text().splitlines(keepends=True)
+    out, skipped = [], False
+    for line in lines:
+        if line.startswith("[desktop_widgets]"):
+            skipped = True
+            continue
+        if skipped and line.startswith("[") and not line.startswith("[ "):
+            skipped = False
+        if not skipped:
+            out.append(line)
+    if "".join(out) == "".join(lines):
+        print(f"already clean: {STATE}")
+        return False
+    backup(STATE)
+    STATE.write_text("".join(out))
+    print(f"cleared desktop_widgets override: {STATE}")
+    return True
+
+
+def main() -> int:
+    changed = False
+    changed |= patch_dash_start()
+    changed |= patch_hypr_user()
+    changed |= clear_state_layout()
+    if changed:
+        print(f"backups: *.bak-pinkscale-{STAMP}")
+        print("restart Noctalia to load the dashboard layout:")
+        print("    pkill -x noctalia; noctalia --daemon")
+        print("    noctalia-dashboard-sync")
+        print("and reload Hyprland for the workspace hook:")
+        print("    hyprctl reload")
+    else:
+        print("nothing to change")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
