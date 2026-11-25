@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Per-user Noctalia bundle install, for machines without root.
+#
+# The recommended path on Arch is still:  sudo pacman -S noctalia
+# This script downloads the official Arch packages and lays them out as a
+# portable bundle under ~/.local/opt/noctalia, then writes a wrapper at
+# ~/.local/bin/noctalia. Remove it with: rm -rf ~/.local/opt/noctalia ~/.local/bin/noctalia
+set -euo pipefail
+
+MIRROR="${ARCH_MIRROR:-https://mirror.rackspace.com/archlinux}"
+ROOT="${NOCTALIA_ROOT:-$HOME/.local/opt/noctalia}"
+BINDIR="$HOME/.local/bin"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+need() {
+    command -v "$1" >/dev/null 2>&1 || { echo "missing dependency: $1" >&2; exit 1; }
+}
+need curl
+need bsdtar
+
+latest() {
+    curl -fsSL "$MIRROR/extra/os/x86_64/" \
+        | grep -oE "$1-[0-9][^\"<]*x86_64\\.pkg\\.tar\\.zst" \
+        | sort -V | tail -1
+}
+
+for pkg in noctalia libical libjxl; do
+    file="$(latest "$pkg")"
+    if [ -z "$file" ]; then
+        echo "could not find $pkg in $MIRROR/extra" >&2
+        exit 1
+    fi
+    echo "fetching $file"
+    curl -fL --retry 2 -o "$TMP/$file" "$MIRROR/extra/os/x86_64/$file"
+    bsdtar -xf "$TMP/$file" -C "$TMP"
+done
+
+mkdir -p "$ROOT/bin" "$ROOT/lib" "$ROOT/share" "$BINDIR"
+mv -f "$TMP/usr/bin/noctalia" "$ROOT/bin/noctalia"
+mv -f "$TMP/usr/lib/noctalia/noctalia-pam-helper" "$ROOT/bin/noctalia-pam-helper"
+find "$TMP/usr/lib" -maxdepth 1 -name '*.so*' -exec cp -a {} "$ROOT/lib/" \;
+cp -a "$TMP/usr/share/." "$ROOT/share/"
+chmod +x "$ROOT/bin/noctalia" "$ROOT/bin/noctalia-pam-helper"
+
+cat > "$BINDIR/noctalia" <<'WRAPPER'
+#!/usr/bin/env bash
+ROOT="${NOCTALIA_ROOT:-$HOME/.local/opt/noctalia}"
+export LD_LIBRARY_PATH="$ROOT/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export NOCTALIA_APP_ASSETS_DIR="$ROOT/share/noctalia/assets"
+export NOCTALIA_PAM_HELPER_PATH="$ROOT/bin/noctalia-pam-helper"
+exec "$ROOT/bin/noctalia" "$@"
+WRAPPER
+chmod +x "$BINDIR/noctalia"
+
+echo "installed $( "$BINDIR/noctalia" --version )"
+echo "binary: $BINDIR/noctalia"

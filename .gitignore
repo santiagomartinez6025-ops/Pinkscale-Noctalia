@@ -1,0 +1,18 @@
+# Backups and local noise
+*.bak
+*.bak-*
+*.removed-*
+*.pre-*
+*.orig
+*.rej
+*~
+.DS_Store
+
+# Noctalia runtime state
+settings.toml
+state.toml
+cache/
+*.log
+
+# Per-user bundle
+opt/

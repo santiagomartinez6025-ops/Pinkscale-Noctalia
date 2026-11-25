@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Stop Noctalia and bring the Caelestia shell back.
+set -euo pipefail
+
+if pgrep -x noctalia >/dev/null 2>&1; then
+    pkill -x noctalia || true
+    for _ in $(seq 1 30); do
+        pgrep -x noctalia >/dev/null 2>&1 || break
+        sleep 0.1
+    done
+fi
+
+if command -v caelestia >/dev/null 2>&1; then
+    if ! pgrep -f 'qs -c caelestia' >/dev/null 2>&1; then
+        caelestia shell -d >/dev/null 2>&1 || true
+    fi
+    echo "Caelestia shell restored."
+else
+    echo "Noctalia stopped. Caelestia CLI not found; start your shell manually."
+fi

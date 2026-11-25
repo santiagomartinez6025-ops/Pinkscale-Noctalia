@@ -1,0 +1,257 @@
+# Pinkscale Noctalia — a grayscale Noctalia shell for Hyprland.
+#
+# The palette lives in palettes/Pinkscale.json and is selected below.
+# Hand-written config is the base layer; GUI changes go to
+# ~/.local/state/noctalia/settings.toml and win over these values.
+
+# ── Shell ─────────────────────────────────────────────────────────────────────
+
+[accessibility]
+ui_scale     = 1.0
+font_scale   = 1.0
+high_contrast = false
+
+[shell]
+corner_radius_scale = 0.0          # hard corners, like the Caelestia setup
+font_family         = ""           # empty = system font
+time_format         = "{:%I:%M %p}"
+date_format         = "%A, %x"
+offline_mode        = false
+telemetry_enabled   = false
+settings_show_advanced = false
+polkit_agent        = false
+password_style      = "default"
+clipboard_enabled   = true
+clipboard_history_max_entries = 100
+circular_avatar     = false
+
+[shell.animation]
+enabled = true
+speed   = 1.0
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.30
+
+[shell.panel]
+transparency_mode        = "solid"
+borders                  = true
+border_color             = "outline_variant"
+border_width             = 1.0
+shadow                   = false
+launcher_placement       = "floating"
+clipboard_placement      = "floating"
+control_center_placement = "attached"
+wallpaper_placement      = "attached"
+session_placement        = "attached"
+launcher_position        = "center"
+clipboard_position       = "center"
+
+[shell.launcher]
+layout           = "simple"
+default_view     = "recent"
+show_icons       = true
+show_navigation_labels = false
+show_settings_button = false
+show_session_button  = true
+track_usage      = true
+sort_by_usage    = true
+compact          = false
+app_grid         = false
+
+[shell.window_switcher]
+style        = "compact"
+mru          = true
+show_caption = true
+show_count   = true
+show_app_icon = true
+
+# ── Wallpaper ─────────────────────────────────────────────────────────────────
+
+[wallpaper]
+enabled               = true
+fill_mode             = "crop"
+fill_color            = "surface"
+transition            = ["fade"]
+transition_duration   = 700
+edge_smoothness       = 0.3
+transition_on_startup = false
+sync_transitions      = true
+directory             = "~/Pictures/wallpapers"
+
+[wallpaper.default]
+path = "~/Pictures/wallpapers/pink-sunset.png"
+
+[wallpaper.automation]
+enabled = false
+
+# ── Theme ─────────────────────────────────────────────────────────────────────
+
+[theme]
+mode            = "dark"
+source          = "custom"
+custom_palette  = "Pinkscale"
+pure_black_dark = false
+
+[theme.templates]
+enable_builtin_templates   = false
+enable_community_templates = false
+
+# ── Notifications ─────────────────────────────────────────────────────────────
+
+[notification]
+enable_daemon      = true
+show_app_name      = true
+show_actions       = true
+group_by_app       = true
+layer              = "overlay"
+background_opacity = 0.98
+border             = true
+border_color       = "outline_variant"
+border_width       = 1
+offset_x           = 16
+offset_y           = 8
+
+# ── OSD ───────────────────────────────────────────────────────────────────────
+
+[osd]
+position           = "top_right"
+orientation        = "horizontal"
+hide_delay_ms      = 1400
+background_opacity = 0.98
+border             = true
+border_color       = "outline_variant"
+border_width       = 1
+offset_x           = 16
+offset_y           = 8
+
+# ── Lock screen ───────────────────────────────────────────────────────────────
+
+[lockscreen]
+enabled              = true
+grace_period_seconds = 0
+blurred_desktop      = false
+transition           = ["fade"]
+transition_duration  = 500
+blur_intensity       = 0.25
+tint_intensity       = 0.15
+tint_color           = "surface"
+wallpaper            = "~/Pictures/wallpapers/pink-sunset.png"
+
+# ── Services ──────────────────────────────────────────────────────────────────
+
+[system.monitor]
+enabled = true
+
+[audio]
+enable_sounds            = false
+enable_volume_sounds     = false
+enable_notification_sounds = false
+enable_power_sounds      = false
+enable_screenshot_sounds = false
+
+[bluetooth]
+connect_when_enabled     = false
+connection_notifications = false
+
+[brightness]
+enable_ddcutil = false
+
+[nightlight]
+enabled = false
+
+[weather]
+enabled = false
+
+[calendar]
+enabled = false
+
+[location]
+auto_locate = false
+address     = ""
+
+# Keep idle handling with hypridle (the Caelestia setup already owns it).
+[idle.behavior.lock]
+enabled = false
+
+[idle.behavior.screen-off]
+enabled = false
+
+# ── Bar ───────────────────────────────────────────────────────────────────────
+
+[bar.main]
+position           = "top"
+thickness          = 30
+background_opacity = 0.96
+compositor_blur    = false
+border_width       = 0.0
+shadow             = false
+radius             = 0
+radius_top_left    = 0
+radius_top_right   = 0
+radius_bottom_left = 0
+radius_bottom_right = 0
+concave_edge_corners = false
+margin_ends        = 0
+margin_edge        = 0
+padding            = 12
+widget_spacing     = 8
+hover_highlight    = true
+show_tooltip       = true
+scale              = 1.0
+font_scale         = 1.0
+font_weight        = 500
+reserve_space      = true
+capsule            = false
+start  = ["launcher", "workspaces"]
+center = ["clock"]
+end    = ["media", "tray", "notifications", "volume", "network", "battery", "control-center"]
+
+[widget.workspaces]
+style             = "regular"
+show_labels       = true
+show_icons        = false
+label_source      = "id"
+max_label_chars   = 1
+pill_scale        = 0.9
+active_pill_size  = 1.8
+inactive_pill_size = 1.0
+focused_color     = "primary"
+occupied_color    = "secondary"
+empty_color       = "outline_variant"
+urgent_color      = "error"
+capsule_radius    = 0.0
+labels_only_when_occupied = false
+hide_when_empty   = false
+
+[widget.clock]
+format      = "{:%I:%M %p}"
+font_weight = 600
+
+[widget.tray]
+drawer = true
+
+[widget.media]
+show_tooltip = true
+
+[widget.network]
+show_label = false
+
+[widget.volume]
+show_tooltip = true
+
+[widget.battery]
+show_tooltip = true
+
+# ── Dock / desktop ────────────────────────────────────────────────────────────
+
+[dock]
+enabled = false
+
+[desktop_widgets]
+enabled = false
+
+# ── Control center ────────────────────────────────────────────────────────────
+
+[control_center.media]
+show_visualizer = false
