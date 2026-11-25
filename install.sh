@@ -39,11 +39,21 @@ fi
 install -m 755 "$REPO/bin/noctalia-start" "$HOME/.local/bin/noctalia-start"
 install -m 755 "$REPO/bin/noctalia-stop" "$HOME/.local/bin/noctalia-stop"
 install -m 755 "$REPO/bin/noctalia-dispatch" "$HOME/.local/bin/noctalia-dispatch"
+install -m 755 "$REPO/bin/retire-caelestia" "$HOME/.local/bin/retire-caelestia"
+
+# Make Noctalia the login shell and repoint the shell keybinds. Caelestia's
+# files are backed up next to themselves as *.bak-noctalia-<timestamp>.
+if [ -f "$HOME/.config/hypr/hyprland/execs.lua" ]; then
+    python3 "$REPO/bin/retire-caelestia" || true
+    if command -v hyprctl >/dev/null 2>&1; then
+        hyprctl reload >/dev/null 2>&1 || true
+    fi
+fi
 
 echo
-echo "Installed. Switch shells with:"
-echo "    noctalia-start    # stop Caelestia, start Noctalia"
-echo "    noctalia-stop     # stop Noctalia, restore Caelestia"
+echo "Installed. Noctalia is now the login shell."
+echo "    noctalia-start    # start Noctalia now (stops Caelestia if present)"
+echo "    noctalia-stop     # emergency rollback to Caelestia"
 echo
 echo "Optional keybinds: append this line to ~/.config/caelestia/hypr-user.lua"
 echo '    pcall(dofile, os.getenv("HOME") .. "/.config/noctalia/hypr-binds.lua")'

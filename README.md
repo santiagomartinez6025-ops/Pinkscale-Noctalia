@@ -1,8 +1,8 @@
 # Pinkscale Noctalia
 
-A pink **Noctalia** shell for the existing **Pink Caelestia** Hyprland setup.
-Same wallpaper, same workspace rules, same colour language — a different shell
-layer.
+A pink **Noctalia** shell for the existing **Pink Caelestia** Hyprland rice.
+Same wallpaper, same workspace rules, same colour language — Noctalia is now the
+login shell and Caelestia is retired.
 
 <p align="center">
   <img src="assets/screenshot.png" alt="Pinkscale Noctalia desktop" width="100%">
@@ -19,8 +19,8 @@ layer.
 
 [Noctalia](https://github.com/noctalia-dev/noctalia) is a native Wayland desktop
 shell: bar, launcher, notifications, tray, lock screen, wallpaper and settings in
-one process. This repo drops it on top of the existing Caelestia rice without
-touching the compositor config.
+one process. This repo drops it on top of the existing Caelestia rice and turns
+off the Caelestia shell.
 
 - **Palette:** `Pinkscale`, generated from the live Caelestia scheme
   (`~/.local/state/caelestia/scheme.json`) — dark surfaces, `#f4b5cc` primary,
@@ -30,14 +30,14 @@ touching the compositor config.
   pills.
 - **Layout:** unchanged. Workspaces 1–4 and the `special:communication` /
   `special:music` rules still come from Caelestia's `hypr-user.lua`.
-- **Isolation:** Caelestia stays installed and is the default shell. Noctalia is
-  started on demand and stopped with one command.
+- **Shell:** Noctalia starts at login. Caelestia is not started, and its
+  shell-dependent keybinds are repointed to `noctalia msg`.
 
 ## Requirements
 
 - Arch Linux (or an Arch-based distro) with Hyprland 0.57+
 - `noctalia` 5.6+
-- The existing Caelestia setup, for the workspace rules and keybinds
+- The existing Caelestia setup, for the workspace rules and the Hyprland base
 
 ```bash
 sudo pacman -S noctalia
@@ -65,7 +65,8 @@ cd Pinkscale-Noctalia
 ```
 
 `install.sh` backs up an existing `~/.config/noctalia` to
-`~/.config/noctalia.bak-<timestamp>`, then installs:
+`~/.config/noctalia.bak-<timestamp>`, installs the config, palette, wallpaper and
+helper scripts, then runs `bin/retire-caelestia`:
 
 | Source | Destination |
 | --- | --- |
@@ -73,52 +74,67 @@ cd Pinkscale-Noctalia
 | `config/noctalia/palettes/Pinkscale.json` | `~/.config/noctalia/palettes/Pinkscale.json` |
 | `config/noctalia/hypr-binds.lua` | `~/.config/noctalia/hypr-binds.lua` |
 | `bin/noctalia-{start,stop,dispatch}` | `~/.local/bin/` |
+| `bin/retire-caelestia` | `~/.local/bin/` |
 | `wallpapers/pink-sunset.png` | `~/Pictures/wallpapers/` (only if missing) |
+
+## Retiring Caelestia
+
+`bin/retire-caelestia` edits exactly two Hyprland files, and only the lines that
+start or talk to the Caelestia shell:
+
+| File | Change |
+| --- | --- |
+| `~/.config/hypr/hyprland/execs.lua` | `caelestia shell -d` → `noctalia --daemon` |
+| `~/.config/hypr/hyprland/keybinds.lua` | `caelestia:*` globals and `caelestia` CLI calls → `noctalia msg …` |
+
+Every touched file is backed up next to itself as
+`*.bak-noctalia-<timestamp>`. The script is idempotent and prints what it changed.
+After patching, it runs `hyprctl reload`.
+
+The Caelestia **packages** stay installed. Nothing starts them; they are only
+kept so the old setup can be restored in one step.
 
 ## Switch shells
 
 ```bash
-noctalia-start   # stop Caelestia's shell, start Noctalia
-noctalia-stop    # stop Noctalia, start Caelestia again
+noctalia-start   # start Noctalia now (stops Caelestia if it is running)
+noctalia-stop    # emergency rollback: stop Noctalia, start Caelestia
 ```
 
-`noctalia-start` waits until Noctalia's IPC socket answers, so `noctalia msg ...`
-works immediately afterwards. `noctalia-stop` leaves the wallpaper daemon and
-the rest of the Caelestia setup untouched.
-
-Caelestia still autostarts at login. To make Noctalia the default, add
-`noctalia --daemon` to your Hyprland startup **instead of** `caelestia shell -d`;
-this repo deliberately does not edit `~/.config/hypr/`.
+At login, Hyprland now starts Noctalia directly. `noctalia-stop` is the manual
+escape hatch, not part of the normal flow.
 
 ## Keybinds
 
 The bar is fully clickable: launcher, workspaces, clock, media, tray,
 notifications, volume, network, battery and control centre.
 
-Optional global binds are in `config/noctalia/hypr-binds.lua`. They only fire
-while Noctalia runs (`noctalia-dispatch` is a no-op otherwise), so they do not
-shadow Caelestia:
+The existing Caelestia shortcuts keep their keys and now call Noctalia:
 
 | Key | Action |
 | --- | --- |
-| `SUPER + Space` | Launcher |
-| `SUPER + SHIFT + Space` | Control centre |
-| `SUPER + Escape` | Session panel |
-| `SUPER + SHIFT + Escape` | Lock screen |
-| `SUPER + B` | Wallpaper picker |
-| `SUPER + SHIFT + B` | Clipboard |
+| `SUPER + SUPER_L`, `ALT + Space` | Launcher |
+| `CTRL + ALT + Delete` | Session panel |
+| `SUPER + L` | Lock screen |
+| `SUPER + V` | Clipboard |
+| `SUPER + Period` | Emoji (launcher `/emo`) |
+| `SUPER + K`, `SUPER + N` | Control centre |
+| `Print` | Screenshot |
+| `SUPER + SHIFT + S` | Annotate screenshot |
+| `SUPER + SHIFT + ALT + S` | Region screenshot |
+| `XF86Audio*` | Noctalia media / volume with OSD |
+| `XF86MonBrightness*` | Noctalia brightness with OSD |
 
-Enable them by appending one line to `~/.config/caelestia/hypr-user.lua`:
+The optional `config/noctalia/hypr-binds.lua` adds a few Noctalia-only keys
+(`SUPER + Space`, `SUPER + Escape`, `SUPER + B`, …). Load it from
+`~/.config/caelestia/hypr-user.lua` if you want them:
 
 ```lua
 pcall(dofile, os.getenv("HOME") .. "/.config/noctalia/hypr-binds.lua")
 ```
 
-Then reload the compositor:
-
-```bash
-hyprctl reload
-```
+Then run `hyprctl reload`. `noctalia-dispatch` is a no-op when Noctalia is not
+running, so the binds never fire into an empty shell.
 
 ## Palette
 
@@ -154,28 +170,39 @@ restart Noctalia.
 
 ## Undo
 
+Restore the Hyprland files from their backups, then switch the shell back:
+
 ```bash
+cd ~/.config/hypr/hyprland
+cp execs.lua.bak-noctalia-<timestamp> execs.lua
+cp keybinds.lua.bak-noctalia-<timestamp> keybinds.lua
+hyprctl reload
 noctalia-stop
+```
+
+Remove the Noctalia config and helper scripts:
+
+```bash
+cd ~/Pinkscale-Noctalia
 ./uninstall.sh
 ```
 
-`uninstall.sh` stops Noctalia, restores Caelestia, moves `config.toml` aside and
-removes the palette and helper scripts. The package and wallpaper are left in
-place. Full removal:
+Full removal:
 
 ```bash
 sudo pacman -Rns noctalia
 rm -rf ~/.local/opt/noctalia ~/.local/bin/noctalia
 ```
 
-Backups created by the installer stay at `~/.config/noctalia.bak-<timestamp>`.
-
 ## Notes
 
-- Noctalia and Caelestia both own notifications and the system tray. They are
-  never meant to run at the same time; `noctalia-start` / `noctalia-stop` handle
-  the hand-off.
+- Noctalia and Caelestia both own notifications and the system tray. Only
+  Noctalia runs now; `noctalia-start` / `noctalia-stop` still handle a manual
+  hand-off if you ever start Caelestia again.
 - The lock screen authenticates through PAM. The per-user bundle works for most
   sessions, but if unlocking fails, install the packaged version
   (`sudo pacman -S noctalia`).
+- Screen recording still uses the `caelestia record` CLI, which wraps
+  `wf-recorder` and does not need the Caelestia shell. Replace those three binds
+  if you remove `caelestia-cli`.
 - Tested with Noctalia 5.6.0, Hyprland 0.57.2 and the Caelestia 2.5 setup.

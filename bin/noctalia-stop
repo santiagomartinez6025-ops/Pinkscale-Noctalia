@@ -11,10 +11,22 @@ if pgrep -x noctalia >/dev/null 2>&1; then
 fi
 
 if command -v caelestia >/dev/null 2>&1; then
-    if ! pgrep -f 'qs -c caelestia' >/dev/null 2>&1; then
+    # The first start can race with the old shell's IPC socket, so verify and
+    # retry a couple of times instead of trusting a single detached launch.
+    for _ in 1 2 3; do
+        if pgrep -f 'qs -c caelestia' >/dev/null 2>&1; then
+            echo "Caelestia shell restored."
+            exit 0
+        fi
         caelestia shell -d >/dev/null 2>&1 || true
+        sleep 1
+    done
+    if pgrep -f 'qs -c caelestia' >/dev/null 2>&1; then
+        echo "Caelestia shell restored."
+        exit 0
     fi
-    echo "Caelestia shell restored."
-else
-    echo "Noctalia stopped. Caelestia CLI not found; start your shell manually."
+    echo "Caelestia did not start; run 'caelestia shell -d' manually." >&2
+    exit 1
 fi
+
+echo "Noctalia stopped. Caelestia CLI not found; start your shell manually."
