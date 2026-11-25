@@ -144,7 +144,16 @@ Screen recording still calls the `caelestia record` CLI, which wraps
 
 ## 6. Undo everything
 
-Restore the Hyprland files first:
+`uninstall.sh` restores the Hyprland files from their newest backups and removes
+the Noctalia config and scripts:
+
+```bash
+cd ~/Pinkscale-Noctalia
+./uninstall.sh
+noctalia-stop
+```
+
+To restore the Hyprland files by hand instead:
 
 ```bash
 cd ~/.config/hypr/hyprland
@@ -158,13 +167,6 @@ Then bring Caelestia back for the current session:
 
 ```bash
 noctalia-stop
-```
-
-Remove the Noctalia config and scripts:
-
-```bash
-cd ~/Pinkscale-Noctalia
-./uninstall.sh
 ```
 
 Remove the package and state too, if you want it gone:

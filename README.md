@@ -109,21 +109,27 @@ escape hatch, not part of the normal flow.
 The bar is fully clickable: launcher, workspaces, clock, media, tray,
 notifications, volume, network, battery and control centre.
 
-The existing Caelestia shortcuts keep their keys and now call Noctalia:
+The existing Caelestia shortcuts keep their keys and now call Noctalia (values
+read from `~/.config/hypr/variables.lua` and `hypr-vars.lua`):
 
 | Key | Action |
 | --- | --- |
-| `SUPER + SUPER_L`, `ALT + Space` | Launcher |
+| `ALT + Space`, `SUPER + SUPER_L` | Launcher |
 | `CTRL + ALT + Delete` | Session panel |
 | `SUPER + L` | Lock screen |
-| `SUPER + V` | Clipboard |
+| `SUPER + SHIFT + V` | Clipboard |
+| `SUPER + ALT + V` | Clear clipboard |
 | `SUPER + Period` | Emoji (launcher `/emo`) |
 | `SUPER + K`, `SUPER + N` | Control centre |
-| `Print` | Screenshot |
-| `SUPER + SHIFT + S` | Annotate screenshot |
-| `SUPER + SHIFT + ALT + S` | Region screenshot |
+| `SUPER + ALT + P` | Screenshot |
+| `SUPER + CTRL + P` | Annotate screenshot |
+| `SUPER + SHIFT + P` | Region screenshot |
+| `CTRL + SUPER + Space` | Media play/pause |
+| `SUPER + SHIFT + M` | Mute |
 | `XF86Audio*` | Noctalia media / volume with OSD |
 | `XF86MonBrightness*` | Noctalia brightness with OSD |
+| `CTRL + SUPER + SHIFT + R` | Reload Noctalia config |
+| `CTRL + SUPER + ALT + R` | Restart Noctalia |
 
 The optional `config/noctalia/hypr-binds.lua` adds a few Noctalia-only keys
 (`SUPER + Space`, `SUPER + Escape`, `SUPER + B`, …). Load it from
@@ -170,21 +176,24 @@ restart Noctalia.
 
 ## Undo
 
-Restore the Hyprland files from their backups, then switch the shell back:
-
-```bash
-cd ~/.config/hypr/hyprland
-cp execs.lua.bak-noctalia-<timestamp> execs.lua
-cp keybinds.lua.bak-noctalia-<timestamp> keybinds.lua
-hyprctl reload
-noctalia-stop
-```
-
-Remove the Noctalia config and helper scripts:
+`uninstall.sh` restores the newest `*.bak-noctalia-*` copies of `execs.lua` and
+`keybinds.lua`, then removes the Noctalia config and helper scripts:
 
 ```bash
 cd ~/Pinkscale-Noctalia
 ./uninstall.sh
+noctalia-stop
+```
+
+`noctalia-stop` is still there to bring Caelestia back for the current session.
+If you prefer to restore by hand:
+
+```bash
+cd ~/.config/hypr/hyprland
+ls *.bak-noctalia-*
+cp execs.lua.bak-noctalia-<timestamp> execs.lua
+cp keybinds.lua.bak-noctalia-<timestamp> keybinds.lua
+hyprctl reload
 ```
 
 Full removal:
