@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Launch (or reveal) Spotify TUI in the special:music workspace.
+set -euo pipefail
+
+if ! command -v spt >/dev/null 2>&1; then
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send "Spotify TUI" \
+            "spt is not installed. Install spotify-tui (cargo install spotify-tui)."
+    fi
+    exit 1
+fi
+
+have_window() {
+    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] &&
+        hyprctl clients -j 2>/dev/null |
+        jq -e 'any(.[]; .class == "spt-music")' >/dev/null 2>&1
+}
+
+reveal() {
+    hyprctl dispatch 'hl.dsp.focus({ workspace = "special:music" })' >/dev/null
+}
+
+# Already open: reveal the workspace instead of starting a second copy.
+if have_window; then
+    reveal
+    exit 0
+fi
+
+kitty --class spt-music -e spt "$@" &
+pid=$!
+
+for _ in $(seq 1 30); do
+    if have_window; then
+        reveal
+        break
+    fi
+    sleep 0.1
+done
+
+wait "$pid"

@@ -1,66 +1,65 @@
 #!/usr/bin/env bash
-# Remove the Pinkscale Noctalia config and helper scripts.
-# Keeps the noctalia package installed.
+# Roll back the Pinkscale Noctalia config installed by install.sh.
+# Keeps the noctalia package, wallpapers, SDDM theme and backups.
 set -euo pipefail
 
-CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/noctalia"
+XDG_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
-if pgrep -x noctalia >/dev/null 2>&1; then
-    "$HOME/.local/bin/noctalia-stop" || true
+log() { printf '==> %s\n' "$*"; }
+
+# Undo the LibreWolf profile theme while the helper is still installed.
+if [ -x "$HOME/.local/bin/setup-librewolf" ]; then
+    python3 "$HOME/.local/bin/setup-librewolf" --uninstall || true
 fi
 
-if [ -f "$CONFIG/config.toml" ]; then
-    mv "$CONFIG/config.toml" "$CONFIG/config.toml.removed-$STAMP"
-fi
-rm -f "$CONFIG/palettes/Pinkscale.json" "$CONFIG/hypr-binds.lua"
-
-rm -f "$HOME/.local/bin/noctalia-start" \
-      "$HOME/.local/bin/noctalia-stop" \
-      "$HOME/.local/bin/noctalia-dispatch" \
-      "$HOME/.local/bin/setup-dashboard" \
-      "$HOME/.local/bin/noctalia-dashboard-sync"
-
-# Restore the dashboard files touched by setup-dashboard.
-restore_pinkscale() {
-    local file="$1"
-    local newest
-    newest="$(ls -1t "$file".bak-pinkscale-* "$file".bak-noctalia-* 2>/dev/null | head -1 || true)"
+# Restore the newest install backup for a config directory, or move the
+# installed copy aside when there was no previous directory.
+restore_dir() {
+    local dest="$1" newest
+    newest="$(ls -1dt "$dest".bak-* 2>/dev/null | head -1 || true)"
     if [ -n "$newest" ]; then
-        cp -a "$file" "$file.removed-$STAMP"
-        cp -a "$newest" "$file"
-        echo "Restored $file from $(basename "$newest")"
+        if [ -e "$dest" ]; then
+            mv "$dest" "$dest.removed-$STAMP"
+        fi
+        cp -a "$newest" "$dest"
+        log "restored $dest from $(basename "$newest")"
+    elif [ -e "$dest" ]; then
+        mv "$dest" "$dest.removed-$STAMP"
+        log "moved $dest -> $dest.removed-$STAMP"
     fi
 }
 
-restore_pinkscale "$HOME/.local/bin/dash-start"
-restore_pinkscale "$HOME/.config/caelestia/hypr-user.lua"
+for dir in hypr noctalia kitty qtengine btop spicetify; do
+    restore_dir "$XDG_CONFIG/$dir"
+done
 
-# Undo the autostart/keybind patch, otherwise the next login would start a
-# Noctalia that no longer has a config.
-restore_hypr() {
-    local file="$1"
-    local newest
-    newest="$(ls -1t "$file".bak-noctalia-* 2>/dev/null | head -1 || true)"
-    if [ -z "$newest" ]; then
-        return 0
-    fi
-    if grep -q 'noctalia' "$file" 2>/dev/null; then
-        cp -a "$file" "$file.removed-$STAMP"
-        cp -a "$newest" "$file"
-        echo "Restored $file from $(basename "$newest")"
-    fi
-}
+# Remove the helper scripts installed from bin/.
+for name in \
+    dash-start noctalia-bundle-install noctalia-dashboard-sync noctalia-dispatch \
+    noctalia-start pinkscale-paste-latest pinkscale-record sddm-sync \
+    setup-dashboard setup-librewolf spt-music; do
+    rm -f "$HOME/.local/bin/$name"
+done
 
-HYPR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland"
-restore_hypr "$HYPR/execs.lua"
-restore_hypr "$HYPR/keybinds.lua"
-if command -v hyprctl >/dev/null 2>&1; then
+if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl reload >/dev/null 2>&1 || true
+    log "Hyprland reloaded."
 fi
 
-echo "Removed the Pinkscale config and scripts."
-echo "Hyprland autostart/keybinds restored from their backups."
-echo "Package, wallpaper and backups were left in place."
-echo "To remove the package:  sudo pacman -Rns noctalia"
-echo "To remove the per-user bundle:  rm -rf ~/.local/opt/noctalia ~/.local/bin/noctalia"
+cat <<EOF
+
+Pinkscale Noctalia config removed.
+
+Previous configs were restored from their newest *.bak-* backups; when there
+was no backup, the installed directory was moved to *.removed-$STAMP.
+Package, wallpapers and SDDM theme were left in place.
+
+To remove the package as well:
+    sudo pacman -Rns noctalia
+To remove the per-user Noctalia bundle:
+    rm -rf ~/.local/opt/noctalia ~/.local/bin/noctalia
+To remove the SDDM theme:
+    sudo rm -f /etc/sddm.conf.d/99-pink-theme.conf
+    sudo rm -rf /usr/share/sddm/themes/pink
+EOF

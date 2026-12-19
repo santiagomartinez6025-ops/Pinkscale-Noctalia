@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Pinkscale screen recorder — a small wrapper around wf-recorder.
+#
+#   pinkscale-record          record the focused output (toggle)
+#   pinkscale-record sound    record the output with system audio (toggle)
+#   pinkscale-record region   select a region with slurp (toggle)
+#
+# Pressing the same mode again while a recording is active stops it and
+# finalizes the file in ~/Videos/Recordings.
+set -u
+
+MODE="${1:-full}"
+DIR="${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"
+RUNTIME="${XDG_RUNTIME_DIR:-/tmp}"
+PIDFILE="$RUNTIME/pinkscale-record.pid"
+LOG="$RUNTIME/pinkscale-record.log"
+BIN="${WF_RECORDER_BIN:-}"
+if [ -z "$BIN" ]; then
+    if [ -x "$HOME/.local/bin/wf-recorder" ]; then
+        BIN="$HOME/.local/bin/wf-recorder"
+    elif command -v wf-recorder >/dev/null 2>&1; then
+        BIN="$(command -v wf-recorder)"
+    else
+        BIN="wf-recorder"
+    fi
+fi
+
+notify() {
+    if command -v noctalia >/dev/null 2>&1; then
+        noctalia msg notification-show "Screen recording" "$1" >/dev/null 2>&1 && return
+    fi
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send "Screen recording" "$1"
+    fi
+}
+
+stop_recording() {
+    local pid="$1"
+    kill -INT "$pid" 2>/dev/null || return 1
+    # wf-recorder finalizes the container on SIGINT.
+    for _ in $(seq 1 40); do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.1
+    done
+    rm -f "$PIDFILE"
+}
+
+if [ -f "$PIDFILE" ]; then
+    pid="$(cat "$PIDFILE" 2>/dev/null)"
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+        stop_recording "$pid"
+        notify "Saved to $DIR"
+        exit 0
+    fi
+    rm -f "$PIDFILE"
+fi
+
+if ! command -v "$BIN" >/dev/null 2>&1; then
+    notify "wf-recorder is missing (install it with: sudo pacman -S wf-recorder)"
+    exit 1
+fi
+
+mkdir -p "$DIR" || exit 1
+file="$DIR/recording-$(date +%Y%m%d-%H%M%S).mp4"
+args=(-f "$file")
+
+case "$MODE" in
+    region)
+        if ! command -v slurp >/dev/null 2>&1; then
+            notify "slurp is not installed"
+            exit 1
+        fi
+        geometry="$(slurp)" || exit 0
+        [ -n "$geometry" ] || exit 0
+        args+=(-g "$geometry")
+        ;;
+    sound)
+        sink="$(pactl get-default-sink 2>/dev/null || true)"
+        if [ -n "$sink" ]; then
+            args+=(--audio="$sink.monitor")
+        else
+            args+=(--audio)
+        fi
+        ;;
+    full | *) ;;
+esac
+
+nohup "$BIN" "${args[@]}" >"$LOG" 2>&1 &
+pid=$!
+printf '%s\n' "$pid" >"$PIDFILE"
+sleep 0.6
+if ! kill -0 "$pid" 2>/dev/null; then
+    rm -f "$PIDFILE"
+    notify "Recording failed: $(tail -1 "$LOG" 2>/dev/null)"
+    exit 1
+fi
+notify "Recording $MODE — press the same key again to stop"

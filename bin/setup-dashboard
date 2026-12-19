@@ -5,7 +5,7 @@ Three idempotent changes, each with a timestamped backup:
 
 1. ~/.local/bin/dash-start no longer spawns the three kitty dashboards.
    It still launches Zen and VSCodium, which live on workspaces 2 and 3.
-2. ~/.config/caelestia/hypr-user.lua hides the Noctalia desktop widgets when
+2. ~/.config/hypr/user.lua hides the Noctalia desktop widgets when
    another workspace is focused (layer surfaces are global in Hyprland).
 3. ~/.local/state/noctalia/settings.toml drops its desktop_widgets override so
    the declarative layout in ~/.config/noctalia/config.toml wins.
@@ -21,7 +21,7 @@ from pathlib import Path
 
 HOME = Path.home()
 DASH = HOME / ".local/bin/dash-start"
-HYPR_USER = HOME / ".config/caelestia/hypr-user.lua"
+HYPR_USER = HOME / ".config/hypr/user.lua"
 STATE = HOME / ".local/state/noctalia/settings.toml"
 STAMP = time.strftime("%Y%m%d-%H%M%S")
 MARKER = "Noctalia desktop widgets = workspace 1 dashboard"
@@ -41,12 +41,6 @@ hl.on("workspace.active", function(ws)
     else
         hl.exec_cmd(noctalia_bin .. " msg desktop-widgets-hide")
     end
-end)
-
--- At login the workspace is restored before Noctalia exists, so the event above
--- cannot hide the widgets yet. Sync once Noctalia's IPC is reachable.
-hl.on("hyprland.start", function()
-    hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/noctalia-dashboard-sync")
 end)
 """
 
@@ -77,7 +71,7 @@ def patch_hypr_user() -> bool:
         print(f"skip (missing): {HYPR_USER}")
         return False
     text = HYPR_USER.read_text()
-    if MARKER in text:
+    if MARKER in text or "desktop-widgets-show" in text:
         print(f"already patched: {HYPR_USER}")
         return False
     backup(HYPR_USER)
@@ -118,7 +112,6 @@ def main() -> int:
         print(f"backups: *.bak-pinkscale-{STAMP}")
         print("restart Noctalia to load the dashboard layout:")
         print("    pkill -x noctalia; noctalia --daemon")
-        print("    noctalia-dashboard-sync")
         print("and reload Hyprland for the workspace hook:")
         print("    hyprctl reload")
     else:

@@ -1,0 +1,228 @@
+/* ==========================================================================
+   Pinkscale for LibreWolf — userContent.css
+   New tab, home and blank pages only; regular sites are left alone.
+   ========================================================================== */
+
+@-moz-document url("about:blank") {
+  :root,
+  body {
+    background: #171214 !important;
+  }
+}
+
+/* Internal pages: pink primary buttons and links instead of Firefox purple. */
+@-moz-document url-prefix("about:") {
+  :root {
+    /* Design tokens (Firefox 140+). */
+    --color-accent-primary: #f4b5cc !important;
+    --color-accent-primary-hover: #ffd3e1 !important;
+    --color-accent-primary-active: #e8a2bd !important;
+    --button-background-color-primary: #f4b5cc !important;
+    --button-background-color-primary-hover: #ffd3e1 !important;
+    --button-background-color-primary-active: #e8a2bd !important;
+    --button-text-color-primary: #4d2235 !important;
+    --button-text-color-primary-hover: #4d2235 !important;
+    --button-text-color-primary-active: #4d2235 !important;
+    --button-border-color-primary: #f4b5cc !important;
+    --link-color: #f4b5cc !important;
+    --link-color-hover: #ffd3e1 !important;
+    --link-color-active: #e8a2bd !important;
+
+    /* Legacy in-content variables. */
+    --in-content-page-background: #171214 !important;
+    --in-content-page-color: #eae0e2 !important;
+    --in-content-primary-button-background: #f4b5cc !important;
+    --in-content-primary-button-background-hover: #ffd3e1 !important;
+    --in-content-primary-button-background-active: #e8a2bd !important;
+    --in-content-primary-button-text-color: #4d2235 !important;
+    --in-content-item-selected: #cc91a7 !important;
+    --in-content-item-selected-text: #4d2235 !important;
+    --in-content-box-background: #211a1d !important;
+    --in-content-box-border-color: #3a3033 !important;
+    --in-content-border-color: #3a3033 !important;
+    --in-content-button-background: #2a2326 !important;
+    --in-content-button-background-hover: #2e292a !important;
+    --in-content-button-text-color: #eae0e2 !important;
+
+    /* Surfaces and text. */
+    --background-color-canvas: #171214 !important;
+    --background-color-box: #211a1d !important;
+    --text-color: #eae0e2 !important;
+    --text-color-deemphasized: #d4c2c7 !important;
+    --border-color: #3a3033 !important;
+    --border-color-deemphasized: #3a3033 !important;
+    --button-background-color: #2a2326 !important;
+    --button-background-color-hover: #2e292a !important;
+    --button-text-color: #eae0e2 !important;
+    --button-border-color: #3a3033 !important;
+  }
+
+  ::selection {
+    background: #cc91a7 !important;
+    color: #4d2235 !important;
+  }
+}
+
+@-moz-document url("about:newtab"), url("about:home") {
+  :root,
+  body,
+  .outer-wrapper,
+  .activity-stream {
+    background: #171214 !important;
+    color: #eae0e2 !important;
+  }
+
+  /* A soft pink glow under the search area, like the wallpaper. */
+  .outer-wrapper::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 45% at 50% 18%, rgba(244, 181, 204, 0.16) 0%, rgba(244, 181, 204, 0) 70%),
+      radial-gradient(50% 40% at 85% 95%, rgba(250, 184, 148, 0.10) 0%, rgba(250, 184, 148, 0) 70%);
+  }
+
+  .logo-and-wordmark .wordmark {
+    filter: none !important;
+    opacity: 0.9 !important;
+  }
+
+  /* ── Search box ── */
+  .search-wrapper .search-handoff-button,
+  .search-wrapper input,
+  .search-inner-wrapper,
+  .search-wrapper .search-handoff-button .fake-textbox {
+    background: #211a1d !important;
+    color: #eae0e2 !important;
+    border: 1px solid #3a3033 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .search-wrapper .search-handoff-button:focus-within,
+  .search-wrapper .search-handoff-button:hover,
+  .search-wrapper input:focus {
+    border-color: #f4b5cc !important;
+    box-shadow: inset 0 0 0 1px #f4b5cc !important;
+  }
+
+  .search-wrapper .search-handoff-button .fake-caret {
+    background: #f4b5cc !important;
+  }
+
+  .search-wrapper .search-handoff-button .fake-textbox,
+  .search-wrapper .search-handoff-button .fake-caret,
+  .search-wrapper input::placeholder {
+    color: #d4c2c7 !important;
+    opacity: 0.75 !important;
+  }
+
+  /* ── Top sites ── */
+  .top-site-outer .tile,
+  .top-site-outer .top-site-icon,
+  .top-site-outer .search-topsite {
+    background: #211a1d !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .top-site-outer .tile:hover,
+  .top-site-outer .top-site-inner > a:hover .tile,
+  .top-site-outer .top-site-inner > a:focus .tile {
+    background: #2a2326 !important;
+    box-shadow: inset 0 0 0 1px #f4b5cc !important;
+  }
+
+  .top-site-outer .title,
+  .top-site-outer .title span,
+  .top-site-outer .title .text {
+    color: #eae0e2 !important;
+  }
+
+  .top-site-outer .context-menu-button {
+    background: #2a2326 !important;
+    border-radius: 0 !important;
+    fill: #d4c2c7 !important;
+  }
+
+  /* ── Section headers ── */
+  .section-title,
+  .section-title span,
+  .ds-header,
+  .ds-header .icon,
+  .ds-layout .section-title span,
+  .ds-layout .section-title span .icon {
+    color: #f4b5cc !important;
+    fill: #f4b5cc !important;
+    font-weight: 600 !important;
+  }
+
+  /* ── Cards (Highlights, Pocket, recent activity) ── */
+  .ds-card,
+  .card-outer,
+  .ds-highlights .section .section-list .card-outer,
+  .trailheadCard {
+    background: #211a1d !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .card-outer:-moz-any(:hover, :focus, .active):not(.placeholder) {
+    box-shadow: inset 0 0 0 1px #f4b5cc !important;
+  }
+
+  .card-outer .card-title,
+  .card-outer .card-description,
+  .card-outer .card-host-name {
+    color: #eae0e2 !important;
+  }
+
+  .card-outer .card-host-name {
+    color: #f4b5cc !important;
+  }
+
+  .card-outer .card-context-icon {
+    fill: #f4b5cc !important;
+  }
+
+  .card-outer .card-preview-image-outer,
+  [lwt-newtab-brighttext] .card-outer .card-preview-image-outer {
+    background-color: #2a2326 !important;
+  }
+
+  /* ── Context menus on the new tab page ── */
+  .context-menu,
+  .context-menu > ul,
+  .customize-menu {
+    background: #211a1d !important;
+    color: #eae0e2 !important;
+    border: 1px solid #3a3033 !important;
+    border-radius: 0 !important;
+  }
+
+  .context-menu > ul > li > a:hover,
+  .context-menu > ul > li > button:hover {
+    background: #2e292a !important;
+    color: #f4b5cc !important;
+  }
+
+  /* ── Personalize / close buttons ── */
+  .personalize-button,
+  .customize-menu .close-button {
+    border-radius: 0 !important;
+    fill: #d4c2c7 !important;
+  }
+
+  .personalize-button:hover,
+  .customize-menu .close-button:hover {
+    background: #2e292a !important;
+    fill: #f4b5cc !important;
+  }
+
+  /* Keep the page background dark even if Activity Stream applies a wallpaper. */
+  .outer-wrapper,
+  .base-content-fallback {
+    background-color: #171214 !important;
+  }
+}

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Type the most recent clipboard text into the focused window.
+#
+# Noctalia keeps clipboard history; `clipboard-text` returns the newest text
+# entry. ydotool types it literally, which works in terminals and any app that
+# does not accept synthetic Ctrl+V.
+set -u
+
+text="$(noctalia msg clipboard-text 2>/dev/null)" || exit 0
+[ -n "$text" ] || exit 0
+
+runtime="${XDG_RUNTIME_DIR:-/tmp}"
+tmp="$(mktemp "$runtime/pinkscale-paste.XXXXXX")" || exit 1
+printf '%s' "$text" >"$tmp"
+
+# Give the keybind's modifier keys time to be released before typing.
+sleep 0.15
+ydotool type -d 5 -f "$tmp"
+status=$?
+rm -f "$tmp"
+exit "$status"

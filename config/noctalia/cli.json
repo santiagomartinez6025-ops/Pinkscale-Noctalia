@@ -1,0 +1,48 @@
+{
+    "toggles": {
+        "music": {
+            "spotify": {
+                "enable": false
+            },
+            "spt": {
+                "enable": true,
+                "match": [
+                    {
+                        "class": "spt-music"
+                    }
+                ],
+                "command": [
+                    "kitty",
+                    "--class",
+                    "spt-music",
+                    "-e",
+                    "spt"
+                ],
+                "move": true
+            },
+            "feishin": {
+                "enable": false
+            }
+        },
+        "communication": {
+            "discord": {
+                "enable": false
+            },
+            "whatsapp": {
+                "enable": false
+            },
+            "zapfast": {
+                "enable": true,
+                "match": [
+                    {
+                        "class": "zapfast"
+                    }
+                ],
+                "command": [
+                    "zapfast"
+                ],
+                "move": true
+            }
+        }
+    }
+}

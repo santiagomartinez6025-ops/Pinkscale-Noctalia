@@ -66,8 +66,8 @@ without Material Symbols installed.
 
 ## Attribution
 
-- Layout inspired by [Caelestia](https://github.com/caelestia-dots/shell)
-  (MIT), using its lock-screen geometry and tokens.
+- Layout inspired by an MIT-licensed Qt Quick shell lock screen, using its
+  lock-screen geometry and tokens.
 - Google Sans Flex is licensed under the SIL Open Font License; see
   [`assets/LICENSE-GoogleSansFlex.txt`](assets/LICENSE-GoogleSansFlex.txt).
 - Material Symbols Rounded is licensed under the Apache License 2.0; see

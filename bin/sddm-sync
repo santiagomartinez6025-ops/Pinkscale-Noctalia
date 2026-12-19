@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# Install / refresh the Pinkscale pink SDDM theme.
+#
+# Run as your normal user; the script re-executes itself with sudo.
+# It never restarts SDDM — the new theme appears on the next logout/reboot.
+#
+#   ./bin/sddm-sync              # from the repo
+#   ~/.local/bin/sddm-sync       # installed copy
+#
+# Sources:
+#   theme files  : <repo>/sddm/pink or $THEME_DIR
+#   palette      : ~/.config/noctalia/scheme.json
+#                  (fallback: theme.conf shipped in the repo)
+#   background   : ~/Pictures/wallpapers/pink-sunset.png
+
+set -euo pipefail
+
+THEME_DIR=/usr/share/sddm/themes/pink
+SDDM_CONF=/etc/sddm.conf.d/99-pink-theme.conf
+
+# ---------------------------------------------------------------- re-exec as root
+if [[ ${EUID} -ne 0 ]]; then
+    exec sudo -- "$0" "$@"
+fi
+
+# ---------------------------------------------------------- find the invoking user
+INVOKER="${SUDO_USER:-}"
+if [[ -z $INVOKER || $INVOKER == root ]]; then
+    if [[ -n ${PKEXEC_UID:-} ]]; then
+        INVOKER="$(id -nu "$PKEXEC_UID" 2>/dev/null || true)"
+    fi
+fi
+if [[ -z $INVOKER || $INVOKER == root ]]; then
+    echo "error: could not determine the invoking user; run this without sudo" >&2
+    exit 1
+fi
+
+USER_HOME="$(getent passwd "$INVOKER" | cut -d: -f6)"
+[[ -n $USER_HOME ]] || USER_HOME="/home/$INVOKER"
+USER_HOME="${USER_HOME%/}"
+
+# ---------------------------------------------------------------- theme source dir
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f "$SCRIPT_DIR/../sddm/pink/Main.qml" ]]; then
+    SRC_DIR="$(cd -- "$SCRIPT_DIR/../sddm/pink" && pwd)"
+elif [[ -f "$USER_HOME/Pinkscale-Noctalia/sddm/pink/Main.qml" ]]; then
+    SRC_DIR="$USER_HOME/Pinkscale-Noctalia/sddm/pink"
+elif [[ -f "$THEME_DIR/Main.qml" ]]; then
+    SRC_DIR="$THEME_DIR"
+else
+    echo "error: could not find the Pinkscale SDDM theme source." >&2
+    echo "       run install.sh first, or run this from the repo's bin/ directory." >&2
+    exit 1
+fi
+
+# -------------------------------------------------------------------- palette
+SCHEME="$USER_HOME/.config/noctalia/scheme.json"
+
+write_theme_conf() {
+    if [[ -r $SCHEME ]]; then
+        python3 - "$SCHEME" <<'PY'
+import json
+import sys
+
+data = json.load(open(sys.argv[1]))
+c = data.get("colours", {})
+
+
+def col(name, fallback):
+    value = c.get(name, fallback)
+    return "#" + value.lstrip("#").lower()
+
+
+print("[General]")
+print("bg=" + col("background", "171214"))
+print("surface=" + col("background", "171214"))
+print("panel=" + col("surfaceContainer", "231e20"))
+print("panelHigh=" + col("surfaceContainerHigh", "2e292a"))
+print("text=" + col("onSurface", "eae0e2"))
+print("muted=" + col("onSurfaceVariant", "d4c2c7"))
+print("outline=" + col("outline", "9d8d91"))
+print("outlineVariant=" + col("outlineVariant", "504347"))
+print("primary=" + col("primary", "f4b5cc"))
+print("secondary=" + col("secondary", "debec8"))
+print("onPrimary=" + col("onPrimary", "4d2235"))
+print("error=" + col("error", "ffb4ab"))
+print("font=Noto Sans")
+print("previewUser=")
+print("previewSession=")
+PY
+    else
+        cat "$SRC_DIR/theme.conf"
+    fi
+}
+
+# -------------------------------------------------------------------- install
+echo "Installing theme files from $SRC_DIR"
+mkdir -p "$THEME_DIR"
+cp -a "$SRC_DIR/." "$THEME_DIR/"
+
+# Refresh the palette (scheme.json is authoritative when present).
+write_theme_conf > "$THEME_DIR/theme.conf"
+
+# -------------------------------------------------------------------- background
+WALLPAPER="$USER_HOME/Pictures/wallpapers/pink-sunset.png"
+if [[ -r $WALLPAPER ]]; then
+    if command -v magick >/dev/null 2>&1; then
+        IMG=magick
+        IDENTIFY=(magick identify)
+    elif command -v convert >/dev/null 2>&1; then
+        IMG=convert
+        IDENTIFY=(identify)
+    else
+        IMG=""
+        IDENTIFY=()
+    fi
+    if [[ -n $IMG ]]; then
+        echo "Generating background from $WALLPAPER"
+        # The desktop shows the wallpaper sharp. Reuse the same pixels here,
+        # with no blur or tint, so the greeter and the desktop show the exact
+        # same image.
+        if [[ ${#IDENTIFY[@]} -gt 0 ]]; then
+            BG_INFO="$("${IDENTIFY[@]}" -format '%m %wx%h' "$WALLPAPER" 2>/dev/null || true)"
+        else
+            BG_INFO=""
+        fi
+        if [[ $BG_INFO == "PNG 1920x1080" ]]; then
+            cp -f "$WALLPAPER" "$THEME_DIR/background.png"
+        else
+            "$IMG" "$WALLPAPER" \
+                -auto-orient \
+                -resize '1920x1080^' -gravity center -extent 1920x1080 \
+                -strip \
+                "PNG24:$THEME_DIR/background.png"
+        fi
+    fi
+fi
+
+# -------------------------------------------------------------------- SDDM config
+mkdir -p "$(dirname "$SDDM_CONF")"
+printf '%s\n' \
+    '[Theme]' \
+    'Current=pink' \
+    '' \
+    '[General]' \
+    'GreeterEnvironment=QML_XHR_ALLOW_FILE_READ=1' \
+    > "$SDDM_CONF"
+
+chown -R root:root "$THEME_DIR"
+chmod -R a+rX "$THEME_DIR"
+
+echo
+echo "Pinkscale pink SDDM theme installed."
+echo "  theme  : $THEME_DIR"
+echo "  palette: ${SCHEME/#$USER_HOME/~} (fallback: theme.conf)"
+echo "  config : $SDDM_CONF"
+echo
+echo "The theme appears on the next logout or reboot."
+echo "Rollback: sudo rm -f $SDDM_CONF && sudo rm -rf $THEME_DIR"

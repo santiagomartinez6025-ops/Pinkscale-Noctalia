@@ -1,11 +1,11 @@
 -- Optional Noctalia keybinds.
 --
--- Load this from ~/.config/caelestia/hypr-user.lua with:
+-- Load this from ~/.config/hypr/user.lua with:
 --
 --   pcall(dofile, os.getenv("HOME") .. "/.config/noctalia/hypr-binds.lua")
 --
 -- Every binding goes through noctalia-dispatch, which is a no-op while
--- Caelestia is running, so these keys stay free for the normal setup.
+-- Noctalia is not running, so these binds stay safely idle.
 
 local home = os.getenv("HOME")
 local function noctalia(args)

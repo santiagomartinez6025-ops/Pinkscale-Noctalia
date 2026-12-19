@@ -3,7 +3,13 @@
 # Safe to call at login, after a workspace switch, or after restarting Noctalia.
 set -u
 
-BIN="${NOCTALIA_BIN:-$HOME/.local/bin/noctalia}"
+if [ -n "${NOCTALIA_BIN:-}" ]; then
+    BIN="$NOCTALIA_BIN"
+elif [ -x "$HOME/.local/bin/noctalia" ]; then
+    BIN="$HOME/.local/bin/noctalia"
+else
+    BIN="noctalia"
+fi
 
 # Wait for Noctalia's IPC socket. Hide first so a restored non-1 workspace
 # never flashes the dashboard; show again only if workspace 1 is active.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Forward an IPC command to Noctalia, and do nothing when it is not running.
-# Safe to bind unconditionally: Caelestia keeps its own shortcuts.
+# Safe to bind unconditionally; does nothing when Noctalia is not running.
 set -euo pipefail
 
 if ! pgrep -x noctalia >/dev/null 2>&1; then

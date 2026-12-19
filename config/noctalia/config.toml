@@ -12,7 +12,7 @@ font_scale   = 1.0
 high_contrast = false
 
 [shell]
-corner_radius_scale = 0.0          # hard corners, like the Caelestia setup
+corner_radius_scale = 0.0          # hard corners, matching the Pinkscale look
 font_family         = ""           # empty = system font
 time_format         = "{:%I:%M %p}"
 date_format         = "%A, %x"
@@ -170,7 +170,7 @@ enabled = true
 auto_locate = false
 address     = ""
 
-# Keep idle handling with hypridle (the Caelestia setup already owns it).
+# Keep idle handling with hypridle (the Pinkscale rice already owns it).
 [idle.behavior.lock]
 enabled = false
 

@@ -1,0 +1,13 @@
+#!/bin/bash
+running() { hyprctl clients -j | grep -q "\"class\": \"$1"; }
+launch() {
+  local cls="$1"; shift
+  running "$cls" || { "$@" >/dev/null 2>&1 & }
+}
+T="-o font_size=8 -o window_padding_width=6 -o remember_window_size=no -o initial_window_width=600 -o initial_window_height=400"
+
+sleep 3
+launch zen zen-browser
+launch codium codium
+# Workspace 1 is now a Noctalia desktop-widget dashboard, so the old
+# kitty dashboards (dash-fetch / dash-btop / dash-cava) are no longer started.

@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Install (or remove) the Pinkscale theme for LibreWolf.
+
+The theme has three parts, all inside the active LibreWolf profile:
+
+  chrome/userChrome.css   toolbar, tabs, url bar, menus
+  chrome/userContent.css  new tab and about:blank
+  user.js                 userChrome loading, compact density, dark pages
+
+Every file that already exists is backed up as ``*.bak-pinkscale-<stamp>``
+before it is touched. ``--uninstall`` puts the backups back and drops the
+marked block from ``user.js``.
+
+Usage:
+    setup-librewolf               install into the default profile
+    setup-librewolf --uninstall   restore the profile
+    setup-librewolf --restart     install, then restart LibreWolf
+    setup-librewolf --profile DIR install into a specific profile
+"""
+from __future__ import annotations
+
+import argparse
+import configparser
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+REPO = Path(__file__).resolve().parent.parent
+SRC = REPO / "librewolf"
+BEGIN = "// >>> pinkscale-librewolf"
+END = "// <<< pinkscale-librewolf"
+MARKER = "Pinkscale for LibreWolf"
+STAMP = time.strftime("%Y%m%d-%H%M%S")
+
+PROFILE_ROOTS = [
+    Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "librewolf/librewolf",
+    HOME / ".librewolf",
+    HOME / ".var/app/io.gitlab.librewolf-community/.librewolf",
+]
+
+
+def read_ini(path: Path) -> configparser.ConfigParser:
+    parser = configparser.ConfigParser(strict=False, interpolation=None)
+    parser.read_string(path.read_text(encoding="utf-8", errors="replace"), source=str(path))
+    return parser
+
+
+def default_from_installs(root: Path) -> Path | None:
+    installs = root / "installs.ini"
+    if not installs.is_file():
+        return None
+    parser = read_ini(installs)
+    for section in parser.sections():
+        name = parser.get(section, "Default", fallback="").strip()
+        if not name:
+            continue
+        candidate = root / name
+        if (candidate / "prefs.js").is_file():
+            return candidate
+        # Some builds store relative paths in installs.ini and the real path
+        # in profiles.ini, so resolve the profile name there too.
+        profiles = read_ini(root / "profiles.ini")
+        for profile in profiles.sections():
+            path = profiles.get(profile, "Path", fallback="").strip()
+            if path.endswith(name) and (root / path / "prefs.js").is_file():
+                return root / path
+    return None
+
+
+def newest_profile(root: Path) -> Path | None:
+    candidates = [
+        path.parent
+        for path in root.glob("*/prefs.js")
+        if path.parent.is_dir() and path.parent.name != "crashreports"
+    ]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda path: (path / "prefs.js").stat().st_mtime)
+
+
+def find_profile(explicit: str | None) -> Path | None:
+    if explicit:
+        path = Path(explicit).expanduser().resolve()
+        return path if (path / "prefs.js").is_file() else None
+    for root in PROFILE_ROOTS:
+        if not (root / "profiles.ini").is_file() and not (root / "installs.ini").is_file():
+            continue
+        found = default_from_installs(root) or newest_profile(root)
+        if found:
+            return found
+    return None
+
+
+def backup(path: Path) -> Path | None:
+    if not path.exists():
+        return None
+    target = path.with_name(f"{path.name}.bak-pinkscale-{STAMP}")
+    shutil.copy2(path, target)
+    return target
+
+
+def merge_user_js(profile: Path) -> str:
+    """Insert or replace the marked Pinkscale block in user.js."""
+    block = (SRC / "user.js").read_text(encoding="utf-8").rstrip() + "\n"
+    target = profile / "user.js"
+    if not target.exists():
+        target.write_text(block, encoding="utf-8")
+        return "created"
+
+    text = target.read_text(encoding="utf-8")
+    pattern = re.compile(
+        r"^// >>> pinkscale-librewolf$.*?^// <<< pinkscale-librewolf$",
+        re.DOTALL | re.MULTILINE,
+    )
+    if pattern.search(text):
+        if pattern.sub(lambda _: block.rstrip(), text, count=1) == text:
+            return "unchanged"
+        backup(target)
+        target.write_text(pattern.sub(lambda _: block.rstrip(), text, count=1), encoding="utf-8")
+        return "updated"
+
+    backup(target)
+    target.write_text(text.rstrip() + "\n\n" + block, encoding="utf-8")
+    return "appended"
+
+
+def install(profile: Path) -> int:
+    if not (SRC / "chrome/userChrome.css").is_file():
+        print(f"error: theme files missing at {SRC}", file=sys.stderr)
+        return 1
+
+    chrome = profile / "chrome"
+    chrome.mkdir(parents=True, exist_ok=True)
+    for name in ("userChrome.css", "userContent.css"):
+        target = chrome / name
+        backup(target)
+        shutil.copy2(SRC / "chrome" / name, target)
+        print(f"installed: {target}")
+
+    state = merge_user_js(profile)
+    print(f"user.js: {state}")
+
+    print()
+    print(f"Profile: {profile}")
+    print("Restart LibreWolf to apply the theme.")
+    return 0
+
+
+def strip_user_js(profile: Path) -> bool:
+    target = profile / "user.js"
+    if not target.exists():
+        return False
+    text = target.read_text(encoding="utf-8")
+    pattern = re.compile(
+        r"^\n?// >>> pinkscale-librewolf$.*?^// <<< pinkscale-librewolf\n?",
+        re.DOTALL | re.MULTILINE,
+    )
+    if not pattern.search(text):
+        return False
+    backup(target)
+    left = pattern.sub("", text).strip()
+    if left:
+        target.write_text(left + "\n", encoding="utf-8")
+        print(f"removed Pinkscale block from {target}")
+    else:
+        target.unlink()
+        print(f"removed {target}")
+    return True
+
+
+def restore_chrome(profile: Path) -> bool:
+    changed = False
+    for name in ("userChrome.css", "userContent.css"):
+        target = profile / "chrome" / name
+        if not target.exists():
+            continue
+        if MARKER not in target.read_text(encoding="utf-8", errors="replace"):
+            continue
+        backups = sorted(
+            target.parent.glob(f"{name}.bak-pinkscale-*"),
+            key=lambda path: path.stat().st_mtime,
+        )
+        if backups:
+            shutil.copy2(backups[-1], target)
+            print(f"restored: {target} from {backups[-1].name}")
+        else:
+            target.unlink()
+            print(f"removed: {target}")
+        changed = True
+    return changed
+
+
+def uninstall(profile: Path) -> int:
+    changed = strip_user_js(profile)
+    changed |= restore_chrome(profile)
+    if not changed:
+        print(f"nothing to remove in {profile}")
+    else:
+        print()
+        print("Restart LibreWolf to go back to the stock theme.")
+    return 0
+
+
+def restart_librewolf() -> None:
+    subprocess.run(["pkill", "-TERM", "-x", "librewolf"], check=False)
+    # Give the browser a moment to flush prefs and close cleanly.
+    time.sleep(2)
+    if shutil.which("librewolf"):
+        subprocess.Popen(
+            ["librewolf"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        print("LibreWolf restarted.")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--profile", metavar="DIR", help="profile directory to modify")
+    parser.add_argument("--uninstall", action="store_true", help="restore the stock theme")
+    parser.add_argument("--restart", action="store_true", help="restart LibreWolf afterwards")
+    args = parser.parse_args()
+
+    profile = find_profile(args.profile)
+    if profile is None:
+        if args.profile:
+            print(f"error: {args.profile} is not a LibreWolf profile", file=sys.stderr)
+            return 1
+        print("no LibreWolf profile found; nothing to do")
+        return 0
+
+    code = uninstall(profile) if args.uninstall else install(profile)
+    if code == 0 and args.restart:
+        restart_librewolf()
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
